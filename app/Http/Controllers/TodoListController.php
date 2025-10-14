@@ -56,9 +56,16 @@ class TodoListController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, string $id)
+    public function update(TodoListRequest $request, string $id)
     {
-        //
+        $todolist = TodoList::findOrFail($id);
+        $todolist->update($request->validated());
+        $todolist->refresh();
+        return response()->json([
+            'success' => true,
+            'msg' => '更新成功',
+            'data' => $todolist,
+        ], 200);
     }
 
     /**
@@ -66,6 +73,11 @@ class TodoListController extends Controller
      */
     public function destroy(string $id)
     {
-        //
+        $todolist = TodoList::findOrFail($id);
+        $todolist->delete();
+        return response()->json([
+            'success' => true,
+            'msg' => '刪除成功',
+        ], 200);
     }
 }
