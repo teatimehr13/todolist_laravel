@@ -13,7 +13,10 @@ class TodoListController extends Controller
      */
     public function index()
     {
-        //
+        $todolists = $this->fetchData();
+        return response()->json([
+            'data' => $todolists
+        ]);
     }
 
     /**
@@ -79,5 +82,11 @@ class TodoListController extends Controller
             'success' => true,
             'msg' => '刪除成功',
         ], 200);
+    }
+
+    private function fetchData()
+    {
+        $todolists = TodoList::orderBy('created_at', 'desc')->get();
+        return $todolists;
     }
 }
