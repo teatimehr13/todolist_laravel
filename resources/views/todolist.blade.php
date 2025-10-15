@@ -48,8 +48,10 @@
             display: flex;
             flex-direction: column;
             flex: 1 1 auto;
-            padding: .5rem .5rem 0;
+            padding: .5rem .5rem;
             gap: .5rem;
+            max-height: 400px;
+            overflow-y: auto;
         }
 
         .list-card {
@@ -109,7 +111,15 @@
             transform: translateY(0) scale(1);
         }
 
+        .list-card:hover {
+            outline: 2px solid #85c4e5;
+        }
 
+        .text-chop {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
     </style>
     <link href="https://cdn.jsdelivr.net/npm/flowbite@2.4.1/dist/flowbite.min.css" rel="stylesheet" />
     <script src="https://cdn.jsdelivr.net/npm/flowbite@2.4.1/dist/flowbite.min.js"></script>
@@ -155,19 +165,21 @@
 
                 <ol class="task-list-cards">
                     <li v-for="task in switch_status" :key="task.id">
-                        <div class="list-card" @click="openModal(task)">
+                        <div class="list-card" @click="openModal(task, 'upd')">
                             <div class="card-title">
-                                <div class="flex items-center me-4 checkbox-con">
+                                <div class="flex items-center me-4 checkbox-con text-chop" style="overflow:hidden">
                                     <input type="checkbox" v-model="task.is_completed" @click.stop true-value="1"
                                         false-value="0" @change="swIsCompleted(task)"
-                                        class="w-4 h-4 text-green-600 bg-gray-100 border-gray-300 rounded-sm focus:ring-green-500 dark:focus:ring-green-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600 rounded-sm">
-                                    <label class="ms-2 text-sm font-medium text-gray-900"
-                                        :class="task.is_completed == 1 ? 'is_done' : ''">@{{ task.title }}</label>
+                                        class="ms-1 w-4 h-4 text-green-600 bg-gray-100 border-gray-300 rounded-sm focus:ring-green-500 dark:focus:ring-green-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600 rounded-sm">
+                                    <label class="ms-2 text-sm font-medium text-gray-900 text-chop"
+                                        :class="task.is_completed == 1 ? 'is_done' : ''">
+                                        @{{ task.title }}
+                                    </label>
                                 </div>
                                 <div class="del-btn-con" title="刪除">
                                     <button type="button" @click.stop="delTask(task.id)" class="del-btn"
-                                        style="vertical-align: middle" >
-                                        <svg class="w-5 h-5 text-red-500 red:text-white" aria-hidden="true"
+                                        style="vertical-align: middle">
+                                        <svg class="w-5 h-5 text-red-500 red:text-white " aria-hidden="true"
                                             xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 20 16">
                                             <path stroke="currentColor" stroke-linejoin="round" stroke-width="2"
                                                 d="M8 8v1h4V8m4 7H4a1 1 0 0 1-1-1V5h14v9a1 1 0 0 1-1 1ZM2 1h16a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1Z" />
@@ -176,11 +188,15 @@
                                 </div>
 
                                 <div class="circle-pri" :class="getPriorityClass(task.priority)"></div>
-
                             </div>
                         </div>
                     </li>
                 </ol>
+
+                <div class="p-2">
+                    <button type="button" @click="openModal('','ins')"
+                        class="text-gray-900 bg-white border border-gray-300 focus:outline-none hover:bg-gray-100 focus:ring-4 focus:ring-gray-100 font-medium rounded-lg text-sm px-5 py-2.5 me-2 mb-2 dark:bg-gray-800 dark:text-white dark:border-gray-600 dark:hover:bg-gray-700 dark:hover:border-gray-600 dark:focus:ring-gray-700">新增</button>
+                </div>
             </div>
         </div>
 
@@ -237,9 +253,14 @@
                                     placeholder="Write product description here" v-model="modalData.description"></textarea>
                             </div>
                         </div>
-                        <button type="button" @click="updTask"
+                        <button v-if="addupd_btn == 'upd'" type="button" @click="updTask"
                             class="text-white inline-flex items-center bg-blue-700 hover:bg-blue-800 focus:ring-4 focus:outline-none focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-2.5 text-center dark:bg-blue-600 dark:hover:bg-blue-700 dark:focus:ring-blue-800">
                             儲存
+                        </button>
+
+                        <button v-if="addupd_btn == 'add'" type="button" @click="addTask"
+                            class="text-white inline-flex items-center bg-blue-700 hover:bg-blue-800 focus:ring-4 focus:outline-none focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-2.5 text-center dark:bg-blue-600 dark:hover:bg-blue-700 dark:focus:ring-blue-800">
+                            新增
                         </button>
                     </form>
                 </div>
@@ -263,6 +284,7 @@
                 const modal = ref(null);
                 const filter_type = ref('all');
                 const modalData = ref({});
+                const addupd_btn = ref('');
 
                 const switch_status = computed(() => {
                     switch (filter_type.value) {
@@ -287,8 +309,11 @@
                 });
 
 
-                const addTask = () => {
-
+                const addTask = async () => {
+                    const res = await axios.post(`/api/todolist`, modalData.value);
+                    const resAll = await axios.get('/api/todolist');
+                    tasks.value = resAll.data.data;
+                    modal.value?.hide();
                 }
 
                 const delTask = async (id) => {
@@ -319,10 +344,11 @@
                     }
                 }
 
-                const openModal = (task) => {
+                const openModal = (task, method) => {
                     modalData.value = {
                         ...task
                     };
+                    method == 'upd' ? addupd_btn.value = 'upd' : addupd_btn.value = 'add';
                     console.log(modalData.value);
                     modal.value?.show();
                 }
@@ -353,7 +379,9 @@
                     getPriorityClass,
                     modalData,
                     updTask,
-                    delTask
+                    delTask,
+                    addupd_btn,
+                    addTask
                 }
             }
         }).mount('#app');
