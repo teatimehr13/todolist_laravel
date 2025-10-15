@@ -89,4 +89,16 @@ class TodoListController extends Controller
         $todolists = TodoList::orderBy('created_at', 'desc')->get();
         return $todolists;
     }
+
+
+    public function swIsCompleted(Request $request, string $id)
+    {
+        $validated = $request->validate([
+            'is_completed' => 'required|in:0,1',
+        ]);
+
+        $todolist = TodoList::findOrFail($id);
+        $todolist->is_completed = $validated['is_completed'];
+        $todolist->save();
+    }
 }

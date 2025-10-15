@@ -92,6 +92,11 @@
             background: #85c4e5 !important;
             color: white !important;
         }
+
+        .is_done {
+            text-decoration: line-through rgba(55, 53, 47, .25);
+            color: rgb(172 173 177) !important;
+        }
     </style>
     <link href="https://cdn.jsdelivr.net/npm/flowbite@2.4.1/dist/flowbite.min.css" rel="stylesheet" />
     <script src="https://cdn.jsdelivr.net/npm/flowbite@2.4.1/dist/flowbite.min.js"></script>
@@ -142,9 +147,11 @@
                         <div class="list-card" @click="openModal">
                             <div class="card-title">
                                 <div class="flex items-center me-4 checkbox-con">
-                                    <input type="checkbox" v-model="task.done" @click.stop
+                                    <input type="checkbox" v-model="task.is_completed" @click.stop true-value="1"
+                                        false-value="0" @change="swIsCompleted(task)"
                                         class="w-4 h-4 text-green-600 bg-gray-100 border-gray-300 rounded-sm focus:ring-green-500 dark:focus:ring-green-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600 rounded-sm">
-                                    <label class="ms-2 text-sm font-medium text-gray-900">@{{ task.title }}</label>
+                                    <label class="ms-2 text-sm font-medium text-gray-900"
+                                        :class="task.is_completed == 1 ? 'is_done' : ''">@{{ task.title }}</label>
                                 </div>
                                 <div class="circle-pri"></div>
                             </div>
@@ -235,9 +242,9 @@
                 const switch_status = computed(() => {
                     switch (filter_type.value) {
                         case 'done':
-                            return tasks.value.filter(e => e.is_completed == 0)
-                        case 'todo':
                             return tasks.value.filter(e => e.is_completed == 1)
+                        case 'todo':
+                            return tasks.value.filter(e => e.is_completed == 0)
                         default:
                             return tasks.value
                     };
@@ -267,6 +274,17 @@
 
                 }
 
+                const swIsCompleted = async (task) => {
+                    try {
+                        await axios.patch(`/api/todolist/swIsCompleted/${task.id}`, {
+                            is_completed: task.is_completed
+                        })
+                        console.log('更新成功')
+                    } catch (err) {
+                        console.error('更新失敗', err)
+                    }
+                }
+
                 const openModal = (task) => {
                     modal.value?.show();
                 }
@@ -276,7 +294,8 @@
                     tasks,
                     openModal,
                     switch_status,
-                    filter_type
+                    filter_type,
+                    swIsCompleted
                 }
             }
         }).mount('#app');

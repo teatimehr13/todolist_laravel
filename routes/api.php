@@ -22,3 +22,4 @@ Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
 
 Route::resource('todolist', TodoListController::class)->except(['create', 'edit']);
 
+Route::patch('/todolist/swIsCompleted/{id}', [TodoListController::class, 'swIsCompleted']);
