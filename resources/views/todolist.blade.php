@@ -122,7 +122,7 @@
         }
     </style>
     <link href="https://cdn.jsdelivr.net/npm/flowbite@2.4.1/dist/flowbite.min.css" rel="stylesheet" />
-    <script src="https://cdn.jsdelivr.net/npm/flowbite@2.4.1/dist/flowbite.min.js"></script>
+
     <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
 </head>
@@ -268,6 +268,7 @@
         </div>
     </div>
 
+    <script src="https://cdn.jsdelivr.net/npm/flowbite@2.4.1/dist/flowbite.min.js"></script>
     <script>
         const {
             createApp,
@@ -323,7 +324,7 @@
                 }
 
                 const updTask = async () => {
-                    console.log(modalData.value);
+                    // console.log(modalData.value);
                     const res = await axios.put(`/api/todolist/${modalData.value.id}`,
                         modalData.value
                     );
@@ -338,7 +339,7 @@
                         await axios.patch(`/api/todolist/swIsCompleted/${task.id}`, {
                             is_completed: task.is_completed
                         })
-                        console.log('更新成功')
+                        // console.log('更新成功')
                     } catch (err) {
                         console.error('更新失敗', err)
                     }
@@ -349,7 +350,7 @@
                         ...task
                     };
                     method == 'upd' ? addupd_btn.value = 'upd' : addupd_btn.value = 'add';
-                    console.log(modalData.value);
+                    // console.log(modalData.value);
                     modal.value?.show();
                 }
 
