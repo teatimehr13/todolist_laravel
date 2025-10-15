@@ -97,6 +97,8 @@
             text-decoration: line-through rgba(55, 53, 47, .25);
             color: rgb(172 173 177) !important;
         }
+
+        .priority_color {}
     </style>
     <link href="https://cdn.jsdelivr.net/npm/flowbite@2.4.1/dist/flowbite.min.css" rel="stylesheet" />
     <script src="https://cdn.jsdelivr.net/npm/flowbite@2.4.1/dist/flowbite.min.js"></script>
@@ -153,7 +155,7 @@
                                     <label class="ms-2 text-sm font-medium text-gray-900"
                                         :class="task.is_completed == 1 ? 'is_done' : ''">@{{ task.title }}</label>
                                 </div>
-                                <div class="circle-pri"></div>
+                                <div class="circle-pri" :class="getPriorityClass(task.priority)"></div>
                             </div>
                         </div>
                     </li>
@@ -289,13 +291,29 @@
                     modal.value?.show();
                 }
 
+                const getPriorityClass = (p) => {
+                    switch (p) {
+                        case 0:
+                            return '';
+                        case 1:
+                            return 'bg-red-500';
+                        case 2:
+                            return 'bg-yellow-300';
+                        case 3:
+                            return 'bg-green-500';
+                        default:
+                            return '';
+                    }
+                }
+
 
                 return {
                     tasks,
                     openModal,
                     switch_status,
                     filter_type,
-                    swIsCompleted
+                    swIsCompleted,
+                    getPriorityClass
                 }
             }
         }).mount('#app');
