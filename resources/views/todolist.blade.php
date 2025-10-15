@@ -98,7 +98,18 @@
             color: rgb(172 173 177) !important;
         }
 
-        .priority_color {}
+        .del-btn {
+            opacity: 0;
+            transform: translateY(2px) scale(0.9);
+            transition: all .2s ease;
+        }
+
+        .list-card:hover .del-btn {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+
+
     </style>
     <link href="https://cdn.jsdelivr.net/npm/flowbite@2.4.1/dist/flowbite.min.css" rel="stylesheet" />
     <script src="https://cdn.jsdelivr.net/npm/flowbite@2.4.1/dist/flowbite.min.js"></script>
@@ -142,11 +153,9 @@
                     </li>
                 </ul>
 
-
-
                 <ol class="task-list-cards">
                     <li v-for="task in switch_status" :key="task.id">
-                        <div class="list-card" @click="openModal">
+                        <div class="list-card" @click="openModal(task)">
                             <div class="card-title">
                                 <div class="flex items-center me-4 checkbox-con">
                                     <input type="checkbox" v-model="task.is_completed" @click.stop true-value="1"
@@ -155,7 +164,19 @@
                                     <label class="ms-2 text-sm font-medium text-gray-900"
                                         :class="task.is_completed == 1 ? 'is_done' : ''">@{{ task.title }}</label>
                                 </div>
+                                <div class="del-btn-con" title="刪除">
+                                    <button type="button" @click.stop="delTask(task.id)" class="del-btn"
+                                        style="vertical-align: middle" >
+                                        <svg class="w-5 h-5 text-red-500 red:text-white" aria-hidden="true"
+                                            xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 20 16">
+                                            <path stroke="currentColor" stroke-linejoin="round" stroke-width="2"
+                                                d="M8 8v1h4V8m4 7H4a1 1 0 0 1-1-1V5h14v9a1 1 0 0 1-1 1ZM2 1h16a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1Z" />
+                                        </svg>
+                                    </button>
+                                </div>
+
                                 <div class="circle-pri" :class="getPriorityClass(task.priority)"></div>
+
                             </div>
                         </div>
                     </li>
@@ -193,19 +214,19 @@
                             <div class="col-span-2">
                                 <label for="name"
                                     class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">標題</label>
-                                <input type="text" name="name" id="name"
+                                <input type="text"
                                     class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-primary-600 focus:border-primary-600 block w-full p-2.5 dark:bg-gray-600 dark:border-gray-500 dark:placeholder-gray-400 dark:text-white dark:focus:ring-primary-500 dark:focus:border-primary-500"
-                                    placeholder="Type product name" required="">
+                                    placeholder="Type product name" required="" v-model="modalData.title">
                             </div>
                             <div class="col-span-2">
                                 <label for="category"
                                     class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">優先度</label>
-                                <select id="category"
+                                <select id="category" v-model="modalData.priority"
                                     class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-primary-500 focus:border-primary-500 block w-full p-2.5 dark:bg-gray-600 dark:border-gray-500 dark:placeholder-gray-400 dark:text-white dark:focus:ring-primary-500 dark:focus:border-primary-500">
-                                    <option selected="">Select category</option>
-                                    <option value="TV">TV/Monitors</option>
-                                    <option value="PC">PC</option>
-                                    <option value="GA">Gaming/Console</option>
+                                    <option value="0" selected="0">無</option>
+                                    <option value="1">高 🔴</option>
+                                    <option value="2">中 🟡</option>
+                                    <option value="3">低 🟢</option>
                                 </select>
                             </div>
                             <div class="col-span-2">
@@ -213,10 +234,10 @@
                                     class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">描述</label>
                                 <textarea id="description" rows="4"
                                     class="block p-2.5 w-full text-sm text-gray-900 bg-gray-50 rounded-lg border border-gray-300 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-600 dark:border-gray-500 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500"
-                                    placeholder="Write product description here"></textarea>
+                                    placeholder="Write product description here" v-model="modalData.description"></textarea>
                             </div>
                         </div>
-                        <button type="submit"
+                        <button type="button" @click="updTask"
                             class="text-white inline-flex items-center bg-blue-700 hover:bg-blue-800 focus:ring-4 focus:outline-none focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-2.5 text-center dark:bg-blue-600 dark:hover:bg-blue-700 dark:focus:ring-blue-800">
                             儲存
                         </button>
@@ -230,6 +251,7 @@
         const {
             createApp,
             ref,
+            reactive,
             onMounted,
             computed
         } = Vue
@@ -240,6 +262,7 @@
                 const newTesk = ref('');
                 const modal = ref(null);
                 const filter_type = ref('all');
+                const modalData = ref({});
 
                 const switch_status = computed(() => {
                     switch (filter_type.value) {
@@ -268,12 +291,21 @@
 
                 }
 
-                const delTask = () => {
-
+                const delTask = async (id) => {
+                    const res = await axios.delete(`/api/todolist/${id}`);
+                    const resAll = await axios.get('/api/todolist');
+                    tasks.value = resAll.data.data;
                 }
 
-                const updTask = () => {
+                const updTask = async () => {
+                    console.log(modalData.value);
+                    const res = await axios.put(`/api/todolist/${modalData.value.id}`,
+                        modalData.value
+                    );
 
+                    const resAll = await axios.get('/api/todolist');
+                    tasks.value = resAll.data.data;
+                    modal.value?.hide();
                 }
 
                 const swIsCompleted = async (task) => {
@@ -288,8 +320,14 @@
                 }
 
                 const openModal = (task) => {
+                    modalData.value = {
+                        ...task
+                    };
+                    console.log(modalData.value);
                     modal.value?.show();
                 }
+
+
 
                 const getPriorityClass = (p) => {
                     switch (p) {
@@ -306,14 +344,16 @@
                     }
                 }
 
-
                 return {
                     tasks,
                     openModal,
                     switch_status,
                     filter_type,
                     swIsCompleted,
-                    getPriorityClass
+                    getPriorityClass,
+                    modalData,
+                    updTask,
+                    delTask
                 }
             }
         }).mount('#app');

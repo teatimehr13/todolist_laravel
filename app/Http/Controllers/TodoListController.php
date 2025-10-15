@@ -67,7 +67,7 @@ class TodoListController extends Controller
         return response()->json([
             'success' => true,
             'msg' => '更新成功',
-            'data' => $todolist,
+            // 'data' => $todolist,
         ], 200);
     }
 
